@@ -31,18 +31,19 @@ export default function DashboardPage({ role }) {
       <section className="panel">
         <h3>{role === "admin" ? "Admin Home" : "User Home"}</h3>
         <p className="muted">
-          This page mirrors the workbook entry screens and acts as the landing page after
-          login for each role.
+          {role === "admin"
+            ? "This page mirrors the workbook entry screens and acts as the landing page after login."
+            : "This page now shows only your own circulation activity, requests, and membership details."}
         </p>
       </section>
 
       <section className="panel">
-        <h3>Recent Issues</h3>
+        <h3>{role === "admin" ? "Recent Issues" : "My Recent Issues"}</h3>
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>User</th>
+                <th>{role === "admin" ? "User" : "Member"}</th>
                 <th>Item</th>
                 <th>Serial No</th>
                 <th>Type</th>

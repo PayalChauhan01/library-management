@@ -34,7 +34,7 @@ export default function LoginPage() {
         <p className="eyebrow">Workbook Flow</p>
         <h1>{role === "admin" ? "Admin Login" : "User Login"}</h1>
         <p className="muted">
-          Separate login paths for admin and user as requested in the spreadsheet.
+          
         </p>
         <form className="stack" onSubmit={handleSubmit}>
           <label>

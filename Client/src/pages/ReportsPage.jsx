@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import AppShell from "../components/AppShell";
 import api from "../api/client";
+import { useAuth } from "../context/AuthContext";
 import { reportSections } from "../data/screenMap";
 
 export default function ReportsPage() {
+  const { user } = useAuth();
   const [reports, setReports] = useState({
     books: [],
     movies: [],
@@ -18,7 +20,14 @@ export default function ReportsPage() {
   }, []);
 
   return (
-    <AppShell title="Reports" subtitle="Master lists, memberships, active issues, and overdues">
+    <AppShell
+      title="Reports"
+      subtitle={
+        user?.role === "admin"
+          ? "Master lists, memberships, active issues, and overdues"
+          : "Catalog plus your membership, issues, overdue items, and requests"
+      }
+    >
       <section className="chip-row">
         {reportSections.map((section) => (
           <span key={section} className="chip">
@@ -51,7 +60,7 @@ export default function ReportsPage() {
         </article>
 
         <article className="panel">
-          <h3>Master List of Memberships</h3>
+          <h3>{user?.role === "admin" ? "Master List of Memberships" : "My Membership"}</h3>
           <ul className="list-block">
             {reports.memberships.map((entry) => (
               <li key={entry._id}>
@@ -62,7 +71,7 @@ export default function ReportsPage() {
         </article>
 
         <article className="panel">
-          <h3>Active Issues</h3>
+          <h3>{user?.role === "admin" ? "Active Issues" : "My Active Issues"}</h3>
           <ul className="list-block">
             {reports.activeIssues.map((entry) => (
               <li key={entry._id}>
@@ -73,7 +82,7 @@ export default function ReportsPage() {
         </article>
 
         <article className="panel">
-          <h3>Overdue Returns</h3>
+          <h3>{user?.role === "admin" ? "Overdue Returns" : "My Overdue Returns"}</h3>
           <ul className="list-block">
             {reports.overdueReturns.map((entry) => (
               <li key={entry._id}>
@@ -84,7 +93,7 @@ export default function ReportsPage() {
         </article>
 
         <article className="panel">
-          <h3>Issue Requests</h3>
+          <h3>{user?.role === "admin" ? "Issue Requests" : "My Issue Requests"}</h3>
           <ul className="list-block">
             {reports.requests.map((entry) => (
               <li key={entry._id}>

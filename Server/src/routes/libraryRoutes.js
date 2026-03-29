@@ -13,6 +13,7 @@ const {
   updateUser,
   createRequest,
   getRequests,
+  updateRequestStatus,
   createIssue,
   getIssues,
   returnIssue,
@@ -48,6 +49,7 @@ router.post("/issues/:id/pay-fine", authorize(ROLES.ADMIN), payFine);
 
 router.get("/requests", getRequests);
 router.post("/requests", createRequest);
+router.patch("/requests/:id/status", authorize(ROLES.ADMIN), updateRequestStatus);
 
 router.get("/reports", getReports);
 

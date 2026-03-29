@@ -22,6 +22,51 @@ function markOverdue(issue) {
 }
 
 async function getDashboard(req, res) {
+  if (req.user.role === ROLES.USER) {
+    const [available, myActiveIssues, myOverdueReturns, myRequests] = await Promise.all([
+      Item.countDocuments({ active: true, availableCopies: { $gt: 0 } }),
+      Issue.countDocuments({
+        user: req.user._id,
+        status: { $in: [ISSUE_STATUS.ACTIVE, ISSUE_STATUS.OVERDUE] },
+      }),
+      Issue.countDocuments({
+        user: req.user._id,
+        status: { $in: [ISSUE_STATUS.ACTIVE, ISSUE_STATUS.OVERDUE] },
+        dueDate: { $lt: new Date() },
+      }),
+      IssueRequest.countDocuments({ user: req.user._id, status: REQUEST_STATUS.PENDING }),
+    ]);
+
+    const recentIssues = await Issue.find({ user: req.user._id })
+      .populate("item", "title serialNo type")
+      .populate("user", "name email")
+      .sort({ createdAt: -1 })
+      .limit(5);
+
+    return res.json({
+      role: req.user.role,
+      cards: [
+        {
+          title: "My Membership",
+          value: req.user.membership?.name || "Not Assigned",
+          subtitle: req.user.membership
+            ? `${req.user.membership.issueDays} day issue period`
+            : "Ask admin to assign one",
+        },
+        { title: "Book Available", value: available, subtitle: "Ready to request" },
+        { title: "My Active Issues", value: myActiveIssues, subtitle: "Currently borrowed" },
+        { title: "My Overdue Returns", value: myOverdueReturns, subtitle: "Need to return soon" },
+        { title: "My Pending Requests", value: myRequests, subtitle: "Waiting for admin review" },
+        {
+          title: "Fine Per Day",
+          value: req.user.membership?.finePerDay ?? 0,
+          subtitle: "Applies when you return late",
+        },
+      ],
+      recentIssues,
+    });
+  }
+
   const [items, available, activeIssues, overdueReturns, requests, memberships, users] =
     await Promise.all([
       Item.countDocuments({ active: true }),
@@ -169,6 +214,35 @@ async function getRequests(req, res) {
   return res.json(requests);
 }
 
+async function updateRequestStatus(req, res) {
+  const { status, remarks } = req.body;
+
+  if (![REQUEST_STATUS.APPROVED, REQUEST_STATUS.REJECTED].includes(status)) {
+    return res.status(400).json({ message: "Status must be approved or rejected" });
+  }
+
+  const request = await IssueRequest.findById(req.params.id);
+  if (!request) {
+    return res.status(404).json({ message: "Issue request not found" });
+  }
+
+  if (request.status !== REQUEST_STATUS.PENDING) {
+    return res.status(400).json({ message: "Only pending requests can be updated" });
+  }
+
+  request.status = status;
+  if (remarks !== undefined) {
+    request.remarks = remarks;
+  }
+  await request.save();
+
+  const saved = await IssueRequest.findById(request._id)
+    .populate("item", "title serialNo type")
+    .populate("user", "name email");
+
+  return res.json(saved);
+}
+
 async function createIssue(req, res) {
   const item = await Item.findById(req.body.itemId);
   const user = await User.findById(req.body.userId).populate("membership");
@@ -275,20 +349,27 @@ async function payFine(req, res) {
 }
 
 async function getReports(req, res) {
-  const [books, movies, memberships, requests] = await Promise.all([
+  const [books, movies] = await Promise.all([
     Item.find({ type: ITEM_TYPES.BOOK }).sort({ title: 1 }),
     Item.find({ type: ITEM_TYPES.MOVIE }).sort({ title: 1 }),
-    Membership.find({}).sort({ createdAt: -1 }),
-    IssueRequest.find({})
+  ]);
+
+  const issuesFilter = req.user.role === ROLES.ADMIN ? {} : { user: req.user._id };
+  const requestsFilter = req.user.role === ROLES.ADMIN ? {} : { user: req.user._id };
+
+  const [memberships, requests, issues] = await Promise.all([
+    req.user.role === ROLES.ADMIN
+      ? Membership.find({}).sort({ createdAt: -1 })
+      : Membership.find(req.user.membership ? { _id: req.user.membership._id } : {}),
+    IssueRequest.find(requestsFilter)
       .populate("item", "title serialNo")
       .populate("user", "name email")
       .sort({ requestedDate: -1 }),
-  ]);
-
-  const issues = await Issue.find({})
+    Issue.find(issuesFilter)
     .populate("item", "title serialNo type")
     .populate("user", "name email")
-    .sort({ createdAt: -1 });
+    .sort({ createdAt: -1 }),
+  ]);
 
   const activeIssues = issues.filter((issue) =>
     [ISSUE_STATUS.ACTIVE, ISSUE_STATUS.OVERDUE].includes(markOverdue(issue).status)
@@ -319,6 +400,7 @@ module.exports = {
   updateUser,
   createRequest,
   getRequests,
+  updateRequestStatus,
   createIssue,
   getIssues,
   returnIssue,

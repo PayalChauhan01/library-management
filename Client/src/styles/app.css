@@ -130,6 +130,11 @@ textarea:focus {
   padding: 10px 14px;
 }
 
+.danger-btn {
+  background: #fde8e8;
+  color: #962d2d;
+}
+
 .primary-btn:hover,
 .secondary-btn:hover,
 .nav-item:hover,

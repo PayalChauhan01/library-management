@@ -62,6 +62,17 @@ export default function TransactionsPage() {
     await loadData(query);
   };
 
+  const handleRequestDecision = async (requestId, status) => {
+    await api.patch(`/library/requests/${requestId}/status`, {
+      status,
+      remarks:
+        status === "approved"
+          ? "Approved by admin"
+          : "Rejected by admin",
+    });
+    await loadData(query);
+  };
+
   const handleReturn = async (issueId) => {
     await api.post(`/library/issues/${issueId}/return`, {});
     await loadData(query);
@@ -240,7 +251,14 @@ export default function TransactionsPage() {
       </section>
 
       <section className="panel">
-        <h3>Issue Requests</h3>
+        <div className="panel-title-row">
+          <h3>Issue Requests</h3>
+          {user.role === "admin" ? (
+            <span className="muted small">
+              Approve or reject requests here. Use Book Issue to actually lend the item.
+            </span>
+          ) : null}
+        </div>
         <div className="table-wrap">
           <table>
             <thead>
@@ -250,6 +268,7 @@ export default function TransactionsPage() {
                 <th>Item</th>
                 <th>Status</th>
                 <th>Remarks</th>
+                <th>Action</th>
               </tr>
             </thead>
             <tbody>
@@ -260,6 +279,30 @@ export default function TransactionsPage() {
                   <td>{request.item?.title}</td>
                   <td>{request.status}</td>
                   <td>{request.remarks}</td>
+                  <td>
+                    {user.role === "admin" ? (
+                      request.status === "pending" ? (
+                        <div className="action-row">
+                          <button
+                            className="secondary-btn"
+                            onClick={() => handleRequestDecision(request._id, "approved")}
+                          >
+                            Approve
+                          </button>
+                          <button
+                            className="secondary-btn danger-btn"
+                            onClick={() => handleRequestDecision(request._id, "rejected")}
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="muted">Completed</span>
+                      )
+                    ) : (
+                      <span className="muted">View only</span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
